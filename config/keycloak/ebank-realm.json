@@ -1,0 +1,62 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "roles": {"realm": [{"name": "client"}, {"name": "conseiller"}]},
+  "clients": [
+    {
+      "clientId": "ebank-telegram",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "local-telegram-demo-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "ebank-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.custom.audience": "ebank-api", "access.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "ebank-angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {"pkce.code.challenge.method": "S256"},
+      "protocolMappers": [
+        {
+          "name": "ebank-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.custom.audience": "ebank-api", "access.token.claim": "true"}
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "client-demo", "enabled": true, "firstName": "Client", "lastName": "Demo",
+      "email": "client@example.test", "emailVerified": true,
+      "realmRoles": ["client"],
+      "credentials": [{"type": "password", "value": "client-demo", "temporary": false}]
+    },
+    {
+      "username": "client-autre", "enabled": true, "firstName": "Autre", "lastName": "Client",
+      "email": "autre@example.test", "emailVerified": true,
+      "realmRoles": ["client"],
+      "credentials": [{"type": "password", "value": "client-autre", "temporary": false}]
+    },
+    {
+      "username": "conseiller-demo", "enabled": true, "firstName": "Conseiller", "lastName": "Demo",
+      "email": "conseiller@example.test", "emailVerified": true,
+      "realmRoles": ["conseiller"],
+      "credentials": [{"type": "password", "value": "conseiller-demo", "temporary": false}]
+    }
+  ]
+}

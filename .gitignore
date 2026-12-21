@@ -32,3 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 .env
+
+/data/
+/credit-service/data/
+/notification-service/data/
