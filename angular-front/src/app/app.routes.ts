@@ -4,5 +4,6 @@ import {BotUi} from './bot-ui/bot-ui';
 
 export const routes: Routes = [
   {path : "accounts", component : Accounts},
-  {path : "bot", component : BotUi}
+  {path : "bot", component : BotUi},
+  {path: 'credits', loadComponent: () => import('./credits/credits').then(module => module.Credits)}
 ];
