@@ -13,6 +13,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.openai.http.okhttp.OpenAiHttpClientBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 
 @SpringBootApplication
 public class EbankBotApplication {
@@ -27,6 +28,7 @@ public class EbankBotApplication {
     }
 
     @Bean
+    @Profile("!telegram-credit")
     OpenAiHttpClientBuilderCustomizer groqReasoningSanitizerCustomizer(ObjectMapper objectMapper) {
         return builder -> builder.interceptor(chain -> {
             Request request = chain.request();

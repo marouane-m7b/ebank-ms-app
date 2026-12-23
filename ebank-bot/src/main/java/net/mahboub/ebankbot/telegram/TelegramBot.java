@@ -3,6 +3,7 @@ package net.mahboub.ebankbot.telegram;
 import jakarta.annotation.PostConstruct;
 import net.mahboub.ebankbot.agents.EbankAIAgent;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
@@ -18,14 +19,20 @@ public class TelegramBot extends TelegramLongPollingBot {
     @Value("${telegram.token}")
     private String telegramBotToken;
 
-    private final EbankAIAgent aiAgent;
+    private final ObjectProvider<EbankAIAgent> aiAgent;
 
-    public TelegramBot(EbankAIAgent aiAgent) {
+    private final TelegramCreditFlow credit;
+
+    public TelegramBot(ObjectProvider<EbankAIAgent> aiAgent, TelegramCreditFlow credit) {
+        this.credit = credit;
         this.aiAgent = aiAgent;
     }
 
     @PostConstruct
     public void registerTelegramBot() {
+        if (telegramBotToken.isBlank()) {
+            return;
+        }
         try {
             TelegramBotsApi api = new TelegramBotsApi(DefaultBotSession.class);
             api.registerBot(this);
@@ -58,7 +65,17 @@ public class TelegramBot extends TelegramLongPollingBot {
         long chatId = update.getMessage().getChatId();
         try {
             sendTypingQuestion(chatId);
-            String answer = aiAgent.chat(messageText);
+            String answer;
+            if (TelegramCreditFlow.isCreditCommand(messageText)) {
+                if (!update.getMessage().getChat().isUserChat() || update.getMessage().getFrom() == null) {
+                    sendTextMessage(chatId, "Utilisez la conversation privée avec le bot.");
+                    return;
+                }
+                answer = credit.handle(update.getMessage().getFrom().getId(), messageText);
+            } else {
+                var agent = aiAgent.getIfAvailable();
+                answer = agent == null ? "Pour un crédit, utilisez /credit MONTANT MOIS." : agent.chat(messageText);
+            }
             sendTextMessage(chatId, answer == null ? "Je ne sais pas" : answer);
         } catch (TelegramApiException e) {
             throw new IllegalStateException("Unable to respond to Telegram message", e);

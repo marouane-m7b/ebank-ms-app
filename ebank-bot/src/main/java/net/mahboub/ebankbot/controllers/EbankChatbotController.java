@@ -1,6 +1,7 @@
 package net.mahboub.ebankbot.controllers;
 
 import net.mahboub.ebankbot.agents.EbankAIAgent;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -9,6 +10,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
 
 @RestController
+@Profile("!telegram-credit")
 public class EbankChatbotController {
     private EbankAIAgent ebankAIAgent;
 
