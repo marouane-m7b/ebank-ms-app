@@ -42,11 +42,14 @@
     @if (!advisor()) {
       <section class="mb-4">
         <h2>Notifications</h2>
+        @if (notificationsUnavailable()) {
+          <p role="status">Notifications temporairement indisponibles.</p>
+        }
         <ul>
           @for (notification of notifications(); track notification.id) {
             <li>{{ notification.reference }} · {{ statusLabels[notification.status] }}</li>
           } @empty {
-            <li>Aucune notification.</li>
+            @if (!notificationsUnavailable()) { <li>Aucune notification.</li> }
           }
         </ul>
       </section>

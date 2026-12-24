@@ -41,6 +41,7 @@ export class Credits {
   readonly advisor = signal(false);
   readonly requests = signal<Credit[]>([]);
   readonly notifications = signal<Notification[]>([]);
+  readonly notificationsUnavailable = signal(false);
   readonly linkCode = signal('');
   readonly dashboard = signal<Dashboard | null>(null);
   readonly message = signal('');
@@ -108,12 +109,14 @@ export class Credits {
   private async load() {
     const options = await this.options();
     if (!this.advisor()) {
-      const [requests, notifications] = await Promise.all([
+      const [requests, notifications] = await Promise.allSettled([
         firstValueFrom(this.http.get<Credit[]>(this.api + '/mine', options)),
         firstValueFrom(this.http.get<Notification[]>('http://localhost:9999/notifications', options)),
       ]);
-      this.requests.set(requests);
-      this.notifications.set(notifications);
+      if (requests.status === 'rejected') throw requests.reason;
+      this.requests.set(requests.value);
+      this.notificationsUnavailable.set(notifications.status === 'rejected');
+      if (notifications.status === 'fulfilled') this.notifications.set(notifications.value);
       return;
     }
     const params: Record<string, string> = {};
