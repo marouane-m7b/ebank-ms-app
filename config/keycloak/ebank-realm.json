@@ -41,18 +41,21 @@
   ],
   "users": [
     {
+      "id": "034f681d-3452-41b1-af43-06341fe389c4",
       "username": "client-demo", "enabled": true, "firstName": "Client", "lastName": "Demo",
       "email": "client@example.test", "emailVerified": true,
       "realmRoles": ["client"],
       "credentials": [{"type": "password", "value": "client-demo", "temporary": false}]
     },
     {
+      "id": "b9c7680f-37c7-4606-aab9-46fb83948bb4",
       "username": "client-autre", "enabled": true, "firstName": "Autre", "lastName": "Client",
       "email": "autre@example.test", "emailVerified": true,
       "realmRoles": ["client"],
       "credentials": [{"type": "password", "value": "client-autre", "temporary": false}]
     },
     {
+      "id": "f7d59932-26e7-41b1-8eec-d0eca9df07e0",
       "username": "conseiller-demo", "enabled": true, "firstName": "Conseiller", "lastName": "Demo",
       "email": "conseiller@example.test", "emailVerified": true,
       "realmRoles": ["conseiller"],

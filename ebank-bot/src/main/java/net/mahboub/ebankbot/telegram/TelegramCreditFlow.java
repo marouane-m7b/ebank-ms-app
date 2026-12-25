@@ -23,14 +23,14 @@ class TelegramCreditFlow {
 
     private final Map<Long, Draft> drafts = new ConcurrentHashMap<>();
     private final RestClient rest = RestClient.create();
-    private final String issuer;
+    private final String tokenUri;
     private final String creditOrigin;
     private final String secret;
 
-    TelegramCreditFlow(@Value("${credit.issuer:http://localhost:8080/realms/ebank}") String issuer,
+    TelegramCreditFlow(@Value("${credit.telegram.token-uri:http://localhost:8080/realms/ebank/protocol/openid-connect/token}") String tokenUri,
                        @Value("${credit.url:http://localhost:8059}") String creditOrigin,
                        @Value("${credit.telegram.secret:local-telegram-demo-secret}") String secret) {
-        this.issuer = issuer;
+        this.tokenUri = tokenUri;
         this.creditOrigin = creditOrigin;
         this.secret = secret;
     }
@@ -99,7 +99,7 @@ class TelegramCreditFlow {
         try {
             var form = new LinkedMultiValueMap<String, String>();
             form.add("grant_type", "client_credentials");
-            Token token = rest.post().uri(issuer + "/protocol/openid-connect/token")
+            Token token = rest.post().uri(tokenUri)
                 .headers(headers -> headers.setBasicAuth("ebank-telegram", secret))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Token.class);
             if (token == null || token.access_token() == null) {

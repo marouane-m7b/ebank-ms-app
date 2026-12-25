@@ -2,6 +2,20 @@
 
 Application bancaire Spring Boot et Angular. Le projet ajoute au socle bancaire un parcours de demande de crédit depuis Angular et Telegram.
 
+## Lancer toute la pile dans Docker Desktop
+
+Avec JDK 21 et Maven disponibles sur Windows, préparer les JAR depuis la racine du dépôt. Dans Git Bash, exécuter les commandes suivantes.
+
+```bash
+for service in discovery-service customer-service ebank-service gateway-service ebank-bot credit-service notification-service; do
+  mvn -f "$service/pom.xml" -DskipTests package || exit 1
+done
+docker compose up -d --build
+docker compose ps
+```
+
+Définir `TELEGRAM_TOKEN` dans le terminal avant la commande Compose pour activer la réception des messages. Angular est accessible sur le port 4200 et Eureka sur le port 8761. La pile Docker lance le bot dans le profil `telegram-credit`. Elle utilise les ports locaux listés ci-dessous.
+
 ## Lancer le socle en local
 
 Prérequis : JDK 21, Maven, Node.js (24 recommandé) et npm. Depuis la racine du dépôt, lancer chaque service dans son propre terminal, dans cet ordre, en attendant que Eureka soit disponible avant de démarrer les autres services.
@@ -47,7 +61,7 @@ flowchart LR
 Démarrer Docker Desktop, puis lancer depuis la racine du dépôt. Utiliser un terminal par microservice.
 
 ```bash
-docker compose up -d
+docker compose up -d kafka keycloak
 mvn -f credit-service/pom.xml spring-boot:run
 mvn -f notification-service/pom.xml spring-boot:run
 ```
@@ -60,7 +74,7 @@ Lancer la passerelle et Angular comme indiqué plus haut, puis ouvrir [Crédits]
 | `client-autre` | Autre client |
 | `conseiller-demo` | Conseiller |
 
-Kafka écoute sur le port 9092. Le topic `ebank.credit.events` reçoit les événements de crédit. La boîte d’envoi transactionnelle publie après la validation en base et retente les publications en cas de panne. Le consommateur utilise le groupe `ebank-notifications`. Les paramètres `KAFKA_BOOTSTRAP_SERVERS` et `CREDIT_EVENTS_TOPIC` permettent de changer le broker et le topic. Les deux nouveaux services possèdent chacun une base H2 sur disque.
+Kafka écoute sur le port 9092 depuis Windows. Les conteneurs Spring utilisent kafka:29092. Le topic `ebank.credit.events` reçoit les événements de crédit. La boîte d’envoi transactionnelle publie après la validation en base et retente les publications en cas de panne. Le consommateur utilise le groupe `ebank-notifications`. Les paramètres `KAFKA_BOOTSTRAP_SERVERS` et `CREDIT_EVENTS_TOPIC` permettent de changer le broker et le topic. Les deux nouveaux services possèdent chacun une base H2 sur disque.
 
 Pour lancer uniquement les commandes Telegram de crédit, définir `TELEGRAM_TOKEN` dans le terminal du bot et démarrer le profil `telegram-credit`.
 
