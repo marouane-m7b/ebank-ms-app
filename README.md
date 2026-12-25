@@ -121,8 +121,6 @@ flowchart LR
 - Le tableau de bord utilise une période de dépôt pour calculer les compteurs par statut et le délai moyen entre dépôt et décision pour les demandes traitées.
 - Kafka transporte les événements de création et de décision après l’enregistrement en base. Chaque événement possède son propre identifiant. Le service de notifications traite les décisions et déduplique les rejeux via une contrainte d’unicité en base.
 
-Les captures du parcours sont à ajouter au moment de la démonstration.
-
 ### Scénarios de démonstration à vérifier
 
 1. Avec le même compte client, déposer une demande dans Angular et une autre dans Telegram. Vérifier que les deux références sont visibles dans les espaces client et conseiller.
@@ -130,6 +128,50 @@ Les captures du parcours sont à ajouter au moment de la démonstration.
 3. Vérifier qu’un autre client se voit refuser l’accès à la demande et qu’un client ne peut ni décider ni accéder au tableau de bord.
 4. Interrompre un dépôt Telegram avant confirmation et vérifier qu’aucune demande n’est enregistrée.
 5. Arrêter le service de notifications, traiter une demande, puis redémarrer le service et vérifier la réception. Rejouer le même événement et vérifier que le client voit une seule notification.
+
+## Captures de la démonstration
+
+Le [rapport PDF](rapport/rapport.pdf) détaille la démonstration complète.
+
+### Pile Docker
+
+![Pile Docker](rapport/captures/01-docker-stack.png)
+
+### Confirmation du dépôt Angular
+
+![Confirmation du dépôt Angular](rapport/captures/06-angular-credit-reference.png)
+
+### Confirmation du dépôt Telegram
+
+![Confirmation du dépôt Telegram](rapport/captures/12-telegram-credit-reference.png)
+
+### Historique client avec les deux canaux
+
+![Historique client avec les deux canaux](rapport/captures/13-client-both-channels.png)
+
+### Décision et indicateurs actualisés
+
+![Décision et indicateurs actualisés](rapport/captures/19-advisor-decision-saved.png)
+
+### Notification après redémarrage
+
+![Notification après redémarrage](rapport/captures/23-client-notification-after-restart.png)
+
+### Notification unique après rejeu
+
+![Notification unique après rejeu](rapport/captures/25-client-notification-after-replay.png)
+
+### Accès refusé à un autre client
+
+![Accès refusé à un autre client](rapport/captures/26-other-client-request-denied.png)
+
+### Droits conseiller vérifiés
+
+![Droits conseiller vérifiés](rapport/captures/27-client-advisor-access-denied.png)
+
+### Suivi du statut via Telegram
+
+![Suivi du statut via Telegram](rapport/captures/30-telegram-status-extension.png)
 
 ## Vérifications
 

@@ -1,0 +1,184 @@
+\documentclass[12pt,a4paper]{report}
+
+% ---------- Packages ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Couleurs ----------
+\definecolor{ensetblue}{RGB}{0,70,140}
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codegreen}{RGB}{0,120,60}
+
+% ---------- Titres ----------
+\titleformat{\chapter}[hang]{\bfseries\Huge\color{ensetblue}}{\thechapter.}{15pt}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{25pt}
+\titleformat{\section}{\bfseries\Large\color{ensetblue}}{\thesection}{10pt}{}
+\titleformat{\subsection}{\bfseries\large\color{ensetblue}}{\thesubsection}{10pt}{}
+
+% ---------- En-tete / pied de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Systèmes distribués -- Projet E-Bank}
+\rhead{\small Master SDIA -- ENSET Mohammedia}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Code ----------
+\lstdefinestyle{sh}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  commentstyle=\color{codegreen},
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  rulecolor=\color{ensetblue},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=1em,
+  belowskip=1em
+}
+\lstset{style=sh}
+
+% ---------- Macro figure : \fig{fichier}{legende}{label} ----------
+\newcommand{\fig}[3]{%
+  \begin{figure}[H]
+    \centering
+    \fcolorbox{gray}{white}{\includegraphics[width=0.96\textwidth,height=0.42\textheight,keepaspectratio]{#1}}
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+}
+\captionsetup{font=small,labelfont=bf}
+
+\setlength{\headheight}{15pt}
+\begin{document}
+
+% ---------- PAGE DE GARDE ----------
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  \includegraphics[width=0.45\textwidth]{enset.png}\\[1.5cm]
+  {\Large\bfseries Master SDIA\par}
+  {\large ENSET Mohammedia\par}
+  \vspace{1.5cm}
+  \rule{\textwidth}{1.5pt}\\[0.6cm]
+  {\Huge\bfseries\color{ensetblue} Rapport de projet\par}
+  \vspace{0.4cm}
+  {\LARGE\bfseries E-Bank -- Parcours de demande de crédit\par}
+  \rule{\textwidth}{1.5pt}\\[1.5cm]
+  {\Large Module : \textbf{Systèmes distribués}\par}
+  \vspace{2cm}
+  \begin{flushleft}
+    \large
+    \textbf{R\'ealis\'e par :} \hfill \textbf{Encadr\'e par :}\\[0.2cm]
+    Mahboub Marouane \hfill Pr. Mohamed YOUSSFI
+  \end{flushleft}
+  \vfill
+  {\large 25 décembre 2026}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\chapter{Objectif et architecture}
+
+Le projet E-Bank ajoute un parcours de demande de crédit à l’application bancaire. Le client peut déposer une demande depuis Angular ou Telegram. Le conseiller traite les demandes et le client retrouve la décision dans son espace.
+
+\section{Composants et flux}
+
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.66\textwidth}}
+\toprule
+Composant & Rôle \\
+\midrule
+Angular et Keycloak & Connexion OpenID Connect avec PKCE. Angular transmet le jeton OAuth au travers de la passerelle. \\
+Passerelle et Eureka & La passerelle route les requêtes. Eureka fournit la découverte des services du socle bancaire. \\
+Bot Telegram et MCP & Le bot identifie l’expéditeur Telegram et utilise un compte technique Keycloak pour appeler les outils MCP. \\
+Service de crédit & Valide les deux canaux, associe chaque demande à son propriétaire, conserve les décisions et calcule les indicateurs. \\
+Kafka et notifications & Diffuse les événements par référence. Le consommateur de décisions écrit dans sa propre base et déduplique par identifiant d’événement. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\textbf{Parcours Angular}\quad Angular $\rightarrow$ passerelle $\rightarrow$ service de crédit.\\
+\textbf{Parcours Telegram}\quad Telegram $\rightarrow$ bot $\rightarrow$ MCP $\rightarrow$ service de crédit.\\
+\textbf{Décision}\quad Service de crédit $\rightarrow$ Kafka $\rightarrow$ service de notifications $\rightarrow$ Angular.
+
+\medskip
+Le service de crédit écrit l’événement dans une boîte d’envoi au sein de la même transaction que la demande ou la décision. La publication intervient après validation de la transaction. Les schémas Mermaid, les commandes de lancement et les scénarios reproductibles sont disponibles dans le \href{https://github.com/marouane-m7b/ebank-ms-app}{README du dépôt}.
+
+\clearpage
+\section{Lancement local}
+La démonstration utilise Docker Compose pour Angular, les sept services Spring, Keycloak et Kafka. Angular est accessible sur le port 4200, la passerelle sur le port 9999 et Eureka sur le port 8761. Le bot utilise le profil \texttt{telegram-credit}.
+\fig{captures/01-docker-stack.png}{Les dix services E-Bank sont actifs dans Docker Desktop.}{fig:demo1}
+\fig{captures/02-eureka-registry.png}{Eureka affiche les services enregistrés, dont les comptes, les clients, le bot et la passerelle.}{fig:demo2}
+\fig{captures/03-keycloak-login.png}{Page de connexion du realm Keycloak E-Bank.}{fig:demo3}
+
+\chapter{Dépôt d’une demande}
+\section{Depuis Angular}
+Le compte \texttt{client-demo} se connecte avec Keycloak. Il saisit un montant de 1\,000 et une durée de 12 mois, confirme le formulaire et reçoit une référence. La nouvelle demande figure dans l’historique avec le statut En attente.
+\fig{captures/04-client-credit-space.png}{Espace client avant les deux nouveaux dépôts. Les demandes antérieures restent affichées.}{fig:demo4}
+\fig{captures/05-angular-credit-form.png}{Confirmation du formulaire Angular pour un montant de 1\,000 sur 12 mois.}{fig:demo5}
+\fig{captures/06-angular-credit-reference.png}{Angular confirme le dépôt et renvoie sa référence.}{fig:demo6}
+\fig{captures/07-angular-credit-pending.png}{La demande Angular apparaît dans l’historique au statut En attente.}{fig:demo7}
+
+\clearpage
+\section{Depuis Telegram via MCP}
+Depuis la session Angular, le client génère un code d’association valable cinq minutes. Le bot reçoit ce code en privé et associe l’expéditeur au même compte E-Bank. La commande \texttt{/credit 1200 24} ouvre un brouillon. Quand le client envoie \texttt{/confirmer}, le bot appelle MCP et renvoie la référence après l’enregistrement.
+\fig{captures/08-angular-telegram-link.png}{L’association Telegram est lancée depuis l’espace client authentifié.}{fig:demo8}
+\fig{captures/09-telegram-linked.png}{Le bot confirme l’association du compte Telegram.}{fig:demo9}
+\fig{captures/10-telegram-draft.png}{Le bot récapitule le montant de 1\,200 sur 24 mois et attend une confirmation.}{fig:demo10}
+\fig{captures/11-telegram-draft-not-submitted.png}{Avant confirmation, la nouvelle demande Telegram est absente de l’historique.}{fig:demo11}
+\fig{captures/12-telegram-credit-reference.png}{Après confirmation, Telegram renvoie la référence de la demande.}{fig:demo12}
+\fig{captures/13-client-both-channels.png}{Les deux demandes du même client apparaissent avec les canaux ANGULAR et TELEGRAM.}{fig:demo13}
+
+\chapter{Décision du conseiller}
+Le compte \texttt{conseiller-demo} retrouve les deux demandes. Il peut filtrer par date de dépôt. Les indicateurs cumulent les deux canaux et incluent le délai moyen pour les demandes traitées. Dans cette démonstration, le conseiller accepte la demande Telegram avec le motif « Dossier complet ». Le nombre de demandes en attente passe de six à cinq et le nombre de demandes acceptées de trois à quatre.
+\fig{captures/14-advisor-both-requests.png}{Le conseiller retrouve les deux références dans son espace.}{fig:demo14}
+\fig{captures/15-advisor-dashboard-before.png}{Avant décision, le tableau de bord indique six demandes en attente et trois acceptées.}{fig:demo15}
+\fig{captures/16-advisor-date-filter.png}{Le conseiller applique un filtre sur les dates de dépôt.}{fig:demo16}
+\fig{captures/18-advisor-decision-reason.png}{Le conseiller saisit le motif avant d’accepter la demande Telegram.}{fig:demo18}
+\fig{captures/19-advisor-decision-saved.png}{La décision est enregistrée et le tableau de bord passe à cinq demandes en attente et quatre acceptées.}{fig:demo19}
+
+\chapter{Notifications et rejeu Kafka}
+Le consommateur est arrêté avant la décision. Le client voit malgré tout le nouveau statut dans son historique. Après redémarrage, le service reprend la lecture et enregistre la notification. Le rejeu du même événement conserve une seule notification pour cette décision.
+\fig{captures/17-notification-consumer-stopped.png}{Le service de notifications est arrêté alors que Kafka et le service de crédit restent actifs.}{fig:demo17}
+\fig{captures/21-client-status-before-consumer-restart.png}{Le client voit la décision malgré l’indisponibilité des notifications.}{fig:demo21}
+\fig{captures/22-notification-consumer-restarted.png}{Le service de notifications redémarre.}{fig:demo22}
+\fig{captures/23-client-notification-after-restart.png}{Après le redémarrage, le client reçoit la notification de décision.}{fig:demo23}
+\fig{captures/24-kafka-decision-replay.png}{Le journal Kafka montre deux occurrences du même événement DECIDED, avec le même identifiant et la même clé.}{fig:demo24}
+\fig{captures/25-client-notification-after-replay.png}{Après rejeu, une seule notification correspond à la référence Telegram.}{fig:demo25}
+
+\chapter{Contrôles d’accès et extension}
+La consultation depuis \texttt{client-autre} renvoie HTTP 404. La demande appartient à \texttt{client-demo}. Un client reçoit une réponse HTTP 403 pour le tableau de bord et pour la prise de décision. L’annulation d’un brouillon Telegram laisse l’historique intact. L’extension de suivi utilise \texttt{/statut} pour interroger le service via MCP avec l’identité liée.
+\fig{captures/26-other-client-request-denied.png}{L’accès à la demande d’un autre client renvoie HTTP 404.}{fig:demo26}
+\fig{captures/27-client-advisor-access-denied.png}{Les appels client au tableau de bord et à la décision renvoient HTTP 403.}{fig:demo27}
+\fig{captures/28-telegram-draft-cancelled.png}{Le bot annule le brouillon de 1\,700 sur 18 mois.}{fig:demo28}
+\fig{captures/29-cancelled-draft-absent.png}{Le brouillon annulé ne figure pas dans l’historique Angular.}{fig:demo29}
+\fig{captures/30-telegram-status-extension.png}{L’outil de suivi Telegram renvoie APPROVED pour la référence traitée.}{fig:demo30}
+
+\clearpage
+\section{Références de la démonstration}
+\begin{itemize}
+  \item Angular (1\,000 sur 12 mois)\quad \texttt{cff6fe30-7524-4999-b793-bcf74e914214}
+  \item Telegram (1\,200 sur 24 mois)\quad \texttt{6294b937-722e-48d8-bf5f-f93802942437}
+\end{itemize}
+Les tests ciblés couvrent aussi la conservation d’une décision définitive, le filtre de dates, le rejeu d’une soumission MCP, l’annulation du brouillon et la déduplication des notifications.
+
+\end{document}
