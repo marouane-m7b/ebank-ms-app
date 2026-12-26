@@ -198,3 +198,7 @@ printf '%s\n' "$event" | docker compose exec -T kafka /opt/kafka/bin/kafka-conso
   --bootstrap-server localhost:9092 --topic ebank.credit.events \
   --property parse.key=true --property 'key.separator=|'
 ```
+
+## Vidéo de démonstration
+
+[Voir la vidéo de démonstration](demonstration/ebank-demonstration.mp4).
