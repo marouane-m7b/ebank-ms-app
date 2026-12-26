@@ -7,6 +7,8 @@
 \usepackage{lmodern}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{xcolor}
 \usepackage{float}
 \usepackage{caption}
@@ -66,6 +68,7 @@
 \captionsetup{font=small,labelfont=bf}
 
 \setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{3em}
 \begin{document}
 
 % ---------- PAGE DE GARDE ----------
@@ -124,7 +127,96 @@ Kafka et notifications & Diffuse les événements par référence. Le consommate
 Le service de crédit écrit l’événement dans une boîte d’envoi au sein de la même transaction que la demande ou la décision. La publication intervient après validation de la transaction. Les schémas Mermaid, les commandes de lancement et les scénarios reproductibles sont disponibles dans le \href{https://github.com/marouane-m7b/ebank-ms-app}{README du dépôt}.
 
 \clearpage
+
+\section{Schéma d’architecture}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=ensetblue, rounded corners, fill=blue!5, minimum width=2.7cm, minimum height=0.95cm, align=center},
+  db/.style={draw=ensetblue, fill=gray!10, minimum width=2.7cm, minimum height=0.95cm, align=center},
+  arrow/.style={-{Stealth[length=2mm]}, thick},
+  node distance=1cm and 0.8cm, font=\small
+]
+\node[box] (client) {Client};
+\node[box,right=of client] (angular) {Angular};
+\node[box,right=of angular] (gateway) {API Gateway};
+\node[box,right=of gateway] (credit) {Service de\\crédit};
+\node[db,right=of credit] (creditdb) {Base crédit};
+\node[box,above=of angular] (keycloak) {Keycloak\\OIDC / OAuth 2};
+\node[box,below=of angular] (telegram) {Telegram};
+\node[box,right=of telegram] (bot) {Bot};
+\node[box,right=of bot] (mcp) {Outils MCP};
+\node[box,below=of mcp] (kafka) {Kafka};
+\node[box,right=of kafka] (notif) {Service de\\notifications};
+\node[db,below=of notif] (notifdb) {Base notifications};
+\node[box,above=of gateway] (advisor) {Conseiller};
+\draw[arrow] (client) -- (angular);
+\draw[arrow] (angular) -- node[above] {JWT} (gateway);
+\draw[arrow] (gateway) -- (credit);
+\draw[arrow] (credit) -- (creditdb);
+\draw[arrow,<->] (angular) -- (keycloak);
+\draw[arrow] (advisor) -- (gateway);
+\draw[arrow] (client) |- (telegram);
+\draw[arrow] (telegram) -- (bot);
+\draw[arrow] (bot) -- (mcp);
+\draw[arrow] (mcp) -- (credit);
+\draw[arrow] (credit.east) -- ++(0.35,0) |- node[right,pos=0.25] {événements} (kafka.east);
+\draw[arrow] (kafka) -- (notif);
+\draw[arrow] (notif) -- (notifdb);
+\draw[arrow] (gateway.south) -- ++(0,-0.35) -| (notif.north);
+\end{tikzpicture}}
+\caption{Parcours de dépôt, identité et notifications du projet E-Bank.}
+\end{figure}
+
+Le schéma présente les deux modes de dépôt et le traitement des décisions. Le service de crédit valide les jetons Keycloak et applique les droits. Le bot utilise un client technique pour accéder aux outils MCP. La passerelle route les notifications vers l’espace client. Eureka permet la découverte des services du socle. Les services de crédit et de notifications disposent chacun de leur propre base H2 persistante.
+
+\section{Rôles et règles métier}
+\begin{itemize}
+  \item \textbf{Client} : soumettre une demande, consulter uniquement ses demandes et notifications et associer son compte Telegram depuis une session authentifiée.
+  \item \textbf{Conseiller} : consulter les demandes, filtrer le tableau de bord et accepter ou refuser une demande en renseignant un motif.
+  \item \textbf{Bot Telegram} : recueillir le montant et la durée, présenter un récapitulatif, attendre \texttt{/confirmer}, puis appeler MCP pour le compte de l’identité associée.
+\end{itemize}
+Chaque demande reçoit une référence unique et le statut \texttt{PENDING}. Une décision finale \texttt{APPROVED} ou \texttt{REJECTED}, son motif et sa date sont conservés. Le délai moyen concerne uniquement les demandes traitées. Les bornes du filtre correspondent aux dates de dépôt en UTC.
+
+\section{Événements et reprise}
+Les événements \texttt{CREATED} et \texttt{DECIDED} sont enregistrés dans une boîte d’envoi transactionnelle avec la demande. Après validation, le producteur les publie dans \texttt{ebank.credit.events}, avec la référence comme clé et un identifiant unique par événement. En cas de panne de Kafka, la publication est retentée. Le groupe \texttt{ebank-notifications} consomme les décisions et stocke une notification par identifiant d’événement. Les offsets Kafka permettent la reprise après redémarrage.
+
+\section{Services et ports}
+\begin{center}
+\begin{tabular}{llp{0.58\textwidth}}
+\toprule
+Service & Port & Fonction \\
+\midrule
+Angular & 4200 & Interface client et conseiller \\
+Keycloak & 8080 & Authentification et émission des jetons \\
+Discovery & 8761 & Registre Eureka \\
+Gateway & 9999 & Point d’entrée HTTP \\
+Customer & 8056 & Clients du socle bancaire \\
+E-Bank & 8057 & Comptes bancaires \\
+Bot & 8058 & Échanges Telegram et appels MCP \\
+Crédit & 8059 & Demandes, décisions et tableau de bord \\
+Notifications & 8060 & Consommation des décisions et consultation \\
+Kafka & 9092 & Broker accessible depuis Windows \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \section{Lancement local}
+Prérequis : Docker Desktop, JDK 21 et Maven. Depuis Git Bash à la racine du dépôt, construire les services puis démarrer la pile.
+
+\begin{lstlisting}
+for service in discovery-service customer-service ebank-service gateway-service ebank-bot credit-service notification-service; do
+  mvn -f "$service/pom.xml" -DskipTests package || exit 1
+done
+export TELEGRAM_TOKEN='<jeton fourni par BotFather>'
+docker compose up -d --build
+docker compose ps
+\end{lstlisting}
+
+Le jeton Telegram est une variable locale. Les comptes de démonstration sont \texttt{client-demo}, \texttt{client-autre} et \texttt{conseiller-demo}. Leur mot de passe correspond à leur nom. Kafka est accessible depuis Windows sur \texttt{localhost:9092}, et depuis les conteneurs sur \texttt{kafka:29092}. Les bases de crédit et de notifications sont conservées sur disque. Le realm Keycloak et ses comptes sont importés lors du premier démarrage.
+
 La démonstration utilise Docker Compose pour Angular, les sept services Spring, Keycloak et Kafka. Angular est accessible sur le port 4200, la passerelle sur le port 9999 et Eureka sur le port 8761. Le bot utilise le profil \texttt{telegram-credit}.
 \fig{captures/01-docker-stack.png}{Les dix services E-Bank sont actifs dans Docker Desktop.}{fig:demo1}
 \fig{captures/02-eureka-registry.png}{Eureka affiche les services enregistrés, dont les comptes, les clients, le bot et la passerelle.}{fig:demo2}
